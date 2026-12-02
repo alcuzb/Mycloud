@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+build
+dist
+.open-next
+.wrangler
+.data
+.env
+.env.local
+.env*.local
+.dev.vars
+.vercel
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-cloud",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // database_id was printed by `npx wrangler d1 create my-cloud`.
+  // Local development uses a local SQLite file regardless of this id.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-cloud",
+      "database_id": "4736685a-d852-4307-bf63-296c3fcf0f80",
+      "migrations_dir": "d1/migrations"
+    }
+  ],
+  // Non-secret configuration. The four R2 credentials are Worker secrets:
+  //   npx wrangler secret put R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
+  "vars": {
+    "R2_BUCKET_NAME": "my-cloud",
+    "NEXT_PUBLIC_STORAGE_QUOTA_GB": "10",
+    "MAX_FILE_BYTES": "5368709120",
+    "ALLOW_REGISTRATION": "false"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
