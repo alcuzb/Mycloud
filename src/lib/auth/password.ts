@@ -1,23 +1,27 @@
 import params from "@/lib/auth/password-params.json";
+import { PASSWORD_PEPPER } from "@/lib/env";
 
 /**
  * Password hashing with WebCrypto PBKDF2-HMAC-SHA256.
  *
- * Parameters follow the OWASP Password Storage Cheat Sheet for PBKDF2-HMAC-
- * SHA256: 600,000 iterations, a 16-byte random per-user salt and a 32-byte
- * derived key. The iteration count is stored per user, so a successful sign-in
- * with an older hash is transparently upgraded (see needsRehash).
+ * Cost is set to 100,000 iterations — the highest value Cloudflare Workers'
+ * native Web Crypto supports on the Free plan (the runtime caps PBKDF2 at
+ * 100,000 iterations). A server-side pepper (PASSWORD_PEPPER, a Worker secret)
+ * is mixed into the password before derivation, so a database leak alone cannot
+ * be brute-forced offline without the pepper. A unique 16-byte random per-user
+ * salt is still used, and the derived key is 32 bytes.
  *
- * Works unchanged in Node and in Cloudflare Workers. Argon2id is OWASP's first
- * choice but needs a WASM/native implementation; PBKDF2 at this cost is the
- * recommended Workers-native fallback. Hashing cost is only paid on sign-in,
- * registration and password change.
+ * The iteration count is stored per user, so a successful sign-in with an
+ * older (stronger) hash is never downgraded and weaker legacy hashes are
+ * transparently upgraded (see needsRehash).
+ *
+ * Works unchanged in Node and in Cloudflare Workers.
  */
 
 export const PASSWORD_ITERATIONS = params.iterations;
 export const PASSWORD_SALT_BYTES = params.saltBytes;
 export const PASSWORD_KEY_BYTES = params.keyBytes;
-export const MIN_PASSWORD_LENGTH = 10;
+export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 200;
 
 export interface PasswordRecord {
@@ -41,6 +45,22 @@ function fromBase64(value: string): Uint8Array {
   return bytes;
 }
 
+/**
+ * Combines the password with the server-side pepper. The pepper is never
+ * stored in the database; it lives only in the Worker secret (and in local
+ * .env.local for development). A null byte separates the two so neither can
+ * masquerade as part of the other.
+ */
+function materialize(password: string): Uint8Array {
+  const pepper = PASSWORD_PEPPER;
+  if (!pepper && process.env.NODE_ENV === "production") {
+    throw new Error("PASSWORD_PEPPER is not configured");
+  }
+  const combined =
+    pepper.length > 0 ? `${password}\u0000${pepper}` : password;
+  return encoder.encode(combined);
+}
+
 async function derive(
   password: string,
   salt: Uint8Array,
@@ -48,7 +68,7 @@ async function derive(
 ): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(password),
+    materialize(password) as BufferSource,
     "PBKDF2",
     false,
     ["deriveBits"],
@@ -105,8 +125,10 @@ export async function verifyPassword(
 
 /**
  * True when a stored hash was created with weaker parameters than the app now
- * uses. The sign-in route rehashes with the current cost after a valid password
- * check, so accounts migrate without a password reset.
+ * uses. Only upgrades (never downgrades): a hash created with more iterations
+ * than the current default is left alone. The sign-in route rehashes with the
+ * current cost after a valid password check, so accounts migrate without a
+ * password reset.
  */
 export function needsRehash(record: PasswordRecord): boolean {
   return record.iterations < PASSWORD_ITERATIONS;

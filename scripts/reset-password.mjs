@@ -29,7 +29,15 @@ const PARAMS = JSON.parse(
 const ITERATIONS = PARAMS.iterations;
 const SALT_BYTES = PARAMS.saltBytes;
 const KEY_BYTES = PARAMS.keyBytes;
+const PEPPER = (process.env.PASSWORD_PEPPER ?? "").trim();
 const encoder = new TextEncoder();
+
+function materialize(password) {
+  if (!PEPPER && process.env.NODE_ENV === "production") {
+    throw new Error("PASSWORD_PEPPER is not configured");
+  }
+  return PEPPER.length > 0 ? `${password}\u0000${PEPPER}` : password;
+}
 
 function toBase64(bytes) {
   return Buffer.from(bytes).toString("base64");
@@ -39,7 +47,7 @@ async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(password),
+    encoder.encode(materialize(password)),
     "PBKDF2",
     false,
     ["deriveBits"],
@@ -95,11 +103,11 @@ async function main() {
   }
 
   const rl = createInterface({ input: stdin, output: stdout });
-  const password = await rl.question("New password (10+ characters): ");
+  const password = await rl.question("New password (12+ characters): ");
   rl.close();
 
-  if (password.length < 10) {
-    console.error("Password must be at least 10 characters.");
+  if (password.length < 12) {
+    console.error("Password must be at least 12 characters.");
     process.exit(1);
   }
 

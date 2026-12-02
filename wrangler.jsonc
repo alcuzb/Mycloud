@@ -18,8 +18,9 @@
       "migrations_dir": "d1/migrations"
     }
   ],
-  // Non-secret configuration. The four R2 credentials are Worker secrets:
-  //   npx wrangler secret put R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
+  // Non-secret configuration. The four R2 credentials and PASSWORD_PEPPER are
+  // Worker secrets:
+  //   npx wrangler secret put R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / PASSWORD_PEPPER
   "vars": {
     "R2_BUCKET_NAME": "my-cloud",
     "NEXT_PUBLIC_STORAGE_QUOTA_GB": "10",

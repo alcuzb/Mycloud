@@ -10,6 +10,14 @@ export const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID?.trim() ?? "";
 export const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID?.trim() ?? "";
 export const R2_SECRET_ACCESS_KEY =
   process.env.R2_SECRET_ACCESS_KEY?.trim() ?? "";
+
+/**
+ * Server-side pepper mixed into every password hash. Stored only as a
+ * Cloudflare Worker secret (wrangler secret put PASSWORD_PEPPER). Never
+ * logged, never returned to the client, never committed. An empty value is
+ * only acceptable in local development.
+ */
+export const PASSWORD_PEPPER = process.env.PASSWORD_PEPPER?.trim() ?? "";
 export const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME?.trim() ?? "";
 
 const quotaGb = Number(process.env.NEXT_PUBLIC_STORAGE_QUOTA_GB ?? "10");
